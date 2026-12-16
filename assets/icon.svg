@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Q 版桌面日历图标：奶油色日历本体 + 米橙色顶栏 + 表情 + 日期格 -->
+  <defs>
+    <clipPath id="body">
+      <rect x="72" y="88" width="368" height="348" rx="76" ry="76"/>
+    </clipPath>
+  </defs>
+
+  <!-- 两个挂环 -->
+  <rect x="146" y="44" width="36" height="104" rx="18" ry="18" fill="#8C6544"/>
+  <rect x="330" y="44" width="36" height="104" rx="18" ry="18" fill="#8C6544"/>
+
+  <!-- 日历本体 -->
+  <rect x="72" y="88" width="368" height="348" rx="76" ry="76" fill="#FAF6EC"/>
+
+  <!-- 顶栏（裁剪在本体圆角内） -->
+  <g clip-path="url(#body)">
+    <rect x="72" y="88" width="368" height="150" fill="#C98A4B"/>
+  </g>
+
+  <!-- Q 版表情 -->
+  <circle cx="214" cy="140" r="14" fill="#FAF6EC"/>
+  <circle cx="298" cy="140" r="14" fill="#FAF6EC"/>
+  <path d="M222 158 Q258 188 294 158" fill="none" stroke="#FAF6EC" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- 日期格 3×2，右下角为“今天” -->
+  <rect x="146" y="270" width="56" height="56" rx="16" ry="16" fill="#E4D8C3"/>
+  <rect x="228" y="270" width="56" height="56" rx="16" ry="16" fill="#E4D8C3"/>
+  <rect x="310" y="270" width="56" height="56" rx="16" ry="16" fill="#E4D8C3"/>
+  <rect x="146" y="352" width="56" height="56" rx="16" ry="16" fill="#E4D8C3"/>
+  <rect x="228" y="352" width="56" height="56" rx="16" ry="16" fill="#C97B6B"/>
+  <rect x="310" y="352" width="56" height="56" rx="16" ry="16" fill="#E4D8C3"/>
+
+  <!-- 轻微描边，避免浅色背景上糊掉 -->
+  <rect x="76" y="92" width="360" height="340" rx="72" ry="72" fill="none" stroke="#E9E0CD" stroke-width="8"/>
+</svg>
