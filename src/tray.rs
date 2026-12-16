@@ -10,6 +10,8 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
+use crate::holiday::Holidays;
+
 const TRAY_ID: u32 = 1;
 const WM_TRAY: u32 = WM_APP + 1;
 
@@ -26,6 +28,8 @@ pub struct Shared {
     commands: Mutex<Vec<Command>>,
     pub locked: AtomicBool,
     waker: Mutex<Option<Waker>>,
+    holidays: Mutex<Option<Holidays>>,
+    holiday_status: Mutex<Option<String>>,
 }
 
 impl Shared {
@@ -34,6 +38,8 @@ impl Shared {
             commands: Mutex::new(Vec::new()),
             locked: AtomicBool::new(locked),
             waker: Mutex::new(None),
+            holidays: Mutex::new(None),
+            holiday_status: Mutex::new(None),
         }
     }
 
@@ -55,6 +61,27 @@ impl Shared {
 
     pub fn take_commands(&self) -> Vec<Command> {
         std::mem::take(&mut *self.commands.lock().unwrap())
+    }
+
+    /// Hands freshly loaded holidays to the app and repaints it.
+    pub fn set_holidays(&self, holidays: Holidays, status: String) {
+        *self.holidays.lock().unwrap() = Some(holidays);
+        *self.holiday_status.lock().unwrap() = Some(status);
+        self.wake();
+    }
+
+    /// Takes the holidays the loading thread left, if any.
+    pub fn take_holidays(&self) -> Option<Holidays> {
+        self.holidays.lock().unwrap().take()
+    }
+
+    pub fn set_holiday_status(&self, status: String) {
+        *self.holiday_status.lock().unwrap() = Some(status);
+        self.wake();
+    }
+
+    pub fn holiday_status(&self) -> Option<String> {
+        self.holiday_status.lock().unwrap().clone()
     }
 }
 

@@ -16,6 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::calendar::{self, Look, Palette};
 use crate::desktop;
+use crate::holiday::{self, Holidays};
 use crate::settings::{self, Settings};
 use crate::tray::{Command, Shared};
 
@@ -25,8 +26,7 @@ const GRIP: f32 = 6.0;
 const PANEL_PAD: f32 = 12.0;
 const SECTION_GAP: f32 = 6.0;
 /// Room the window takes above and below the calendar panel.
-const CHROME_HEIGHT: f32 =
-    2.0 * GRIP + TITLE_HEIGHT + SECTION_GAP + 2.0 * PANEL_PAD + 2.0;
+const CHROME_HEIGHT: f32 = 2.0 * GRIP + TITLE_HEIGHT + SECTION_GAP + 2.0 * PANEL_PAD + 2.0;
 
 fn warm_theme() -> Theme {
     Theme {
@@ -173,7 +173,7 @@ fn open_url(url: &str) {
 
 fn settings_options() -> Options {
     let options = Options::new("日历设置")
-        .size(470, 600)
+        .size(470, 780)
         .resizable(false)
         .centered()
         .locale(Locale::zh_cn())
@@ -194,6 +194,8 @@ pub struct WcalApp {
     today_color: Color,
     /// Kind of the calendar font, registered in the main window's font set.
     font_kind: FontKind,
+    /// Holidays and festivals read from the cached calendar.
+    holidays: Option<Holidays>,
     view_year: i32,
     view_month: u8,
     last_position: Option<(f32, f32)>,
@@ -220,6 +222,7 @@ impl WcalApp {
             sunday: settings.sunday(),
             today_color: settings.today(),
             font_kind,
+            holidays: None,
             view_year: now.year(),
             view_month: now.month(),
             settings,
@@ -291,6 +294,7 @@ impl WcalApp {
                         week_starts_sunday,
                         &palette,
                         &look,
+                        self.holidays.as_ref(),
                         CHROME_HEIGHT,
                     );
                 });
@@ -484,6 +488,31 @@ impl WcalApp {
             });
 
             ui.separator();
+            ui.heading("节假日");
+            ui.text("下载地址").muted().text_sm();
+            let mut refresh = false;
+            ui.row().gap(8).items_center().children(|ui| {
+                let mut url = self.settings.holiday_url.clone();
+                if ui
+                    .text_input(&mut url)
+                    .placeholder(holiday::DEFAULT_URL)
+                    .w(300)
+                    .changed()
+                {
+                    self.settings.holiday_url = url;
+                    changed = true;
+                }
+                refresh = ui.button("刷新节假日").clicked();
+            });
+            let status = self.shared.holiday_status().unwrap_or_else(|| {
+                format!("已缓存 {}", holiday::path().display())
+            });
+            ui.text(status).muted().text_sm();
+            if refresh {
+                holiday::refresh(self.shared.clone(), self.settings.holiday_url().to_owned());
+            }
+
+            ui.separator();
             ui.heading("行为");
             ui.text("每周首列").muted().text_sm();
             ui.row().gap(18).children(|ui| {
@@ -577,6 +606,9 @@ impl App for WcalApp {
 
     fn update(&mut self, app: &mut AppControl<'_>) {
         self.shared.set_waker(app.waker());
+        if let Some(holidays) = self.shared.take_holidays() {
+            self.holidays = Some(holidays);
+        }
 
         for command in self.shared.take_commands() {
             match command {

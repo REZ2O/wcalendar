@@ -4,6 +4,7 @@
 mod app;
 mod calendar;
 mod desktop;
+mod holiday;
 mod settings;
 mod tray;
 
@@ -28,6 +29,7 @@ fn main() -> Result<(), cpui::Error> {
 
     let shared = Arc::new(tray::Shared::new(settings.locked));
     tray::start(shared.clone());
+    holiday::start(shared.clone(), settings.holiday_url().to_owned());
 
     // `wcalendar --settings` opens the settings window on launch.
     if std::env::args().any(|argument| argument == "--settings") {

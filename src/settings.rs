@@ -62,6 +62,8 @@ pub struct Settings {
     pub font_family: Option<String>,
     pub font_size: f32,
     pub font_weight: u16,
+    /// Where the holiday calendar is downloaded from.
+    pub holiday_url: String,
 }
 
 impl Default for Settings {
@@ -82,6 +84,7 @@ impl Default for Settings {
             font_family: None,
             font_size: 16.0,
             font_weight: 400,
+            holiday_url: crate::holiday::DEFAULT_URL.to_owned(),
         }
     }
 }
@@ -120,6 +123,19 @@ impl Settings {
         self.font_weight = nearest(&weights, self.font_weight as f32).unwrap_or(400.0) as u16;
         if self.font_family.as_deref().is_some_and(|f| f.trim().is_empty()) {
             self.font_family = None;
+        }
+        if self.holiday_url.trim().is_empty() {
+            self.holiday_url = crate::holiday::DEFAULT_URL.to_owned();
+        }
+    }
+
+    /// Where the holiday calendar is downloaded from.
+    pub fn holiday_url(&self) -> &str {
+        let url = self.holiday_url.trim();
+        if url.is_empty() {
+            crate::holiday::DEFAULT_URL
+        } else {
+            url
         }
     }
 

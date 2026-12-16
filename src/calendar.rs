@@ -1,5 +1,7 @@
 use cpui::{Color, Date, FontKind, FontWeight, Style, Ui};
 
+use crate::holiday::{Holidays, MAX_LABEL_CHARS, MAX_LABELS};
+
 pub struct Palette {
     pub text: Color,
     pub saturday: Color,
@@ -45,6 +47,16 @@ fn weekday_height(size: f32) -> f32 {
     (size * 1.4).max(18.0)
 }
 
+/// Height of the strip holding the `休`/`班` badge in a day cell's top-right corner.
+fn marker_height(size: f32) -> f32 {
+    size * 0.62
+}
+
+/// Height of one line of festival names under the day number.
+fn label_height(size: f32) -> f32 {
+    size * 0.7
+}
+
 /// The shortest day cell that still holds a number of this size.
 fn min_cell_height(size: f32) -> f32 {
     (size * 1.7).max(24.0)
@@ -75,6 +87,7 @@ pub fn draw(
     week_starts_sunday: bool,
     palette: &Palette,
     look: &Look,
+    holidays: Option<&Holidays>,
     reserved: f32,
 ) {
     let today = Date::today();
@@ -191,20 +204,82 @@ pub fn draw(
                         text
                     };
 
+                    let holiday = holidays.and_then(|holidays| holidays.day(date));
+                    let (badge, badge_rest) = holiday
+                        .and_then(|day| day.badge())
+                        .map(|(badge, rest)| (Some(badge), rest))
+                        .unwrap_or((None, false));
+                    let labels = holiday.map(|day| day.labels()).unwrap_or_default();
+                    let labels = &labels[..labels.len().min(MAX_LABELS)];
+
+                    // The badge strip, the number row and the name area keep the same heights in
+                    // every cell: the area always reserves the room for two names, so the numbers
+                    // of a week stay on one line however many names a day shows.
+                    let marker = marker_height(look.size);
+                    let names = (MAX_LABELS as f32 * label_height(look.size))
+                        .min((cell - marker - look.size * 1.3).max(0.0));
+                    let number = (cell - marker - names).max(0.0);
+
                     let response = ui
                         .container(Style::default().h(cell))
-                        .items_center()
-                        .justify_center()
                         .children_with_response(|ui| {
-                            ui.text(date.day().to_string())
-                                .font(look.font)
-                                .text_size(look.size)
-                                .text_color(number_color)
-                                .font_weight(if is_today {
-                                    look.weight.max(FontWeight::BOLD)
-                                } else {
-                                    look.weight
+                            ui.row()
+                                .w_fill()
+                                .h(marker)
+                                .justify_end()
+                                .children(|ui| {
+                                    if let Some(badge) = badge {
+                                        let color = if badge_rest { palette.today } else { text };
+                                        ui.text(badge)
+                                            .font(look.font)
+                                            .text_size(look.size * 0.55)
+                                            .text_color(if other_month {
+                                                color.alpha(0.4)
+                                            } else {
+                                                color.alpha(0.9)
+                                            });
+                                    }
                                 });
+                            ui.row()
+                                .w_fill()
+                                .h(number)
+                                .items_center()
+                                .justify_center()
+                                .children(|ui| {
+                                    ui.text(date.day().to_string())
+                                        .font(look.font)
+                                        .text_size(look.size)
+                                        .text_color(number_color)
+                                        .font_weight(if is_today {
+                                            look.weight.max(FontWeight::BOLD)
+                                        } else {
+                                            look.weight
+                                        });
+                                });
+                            if !labels.is_empty() && names > 0.0 {
+                                // One line per name, always starting at the top of the reserved
+                                // area, so a single name does not move the number either.
+                                let row = label_height(look.size).min(names);
+                                let size = (look.size * 0.55).min(row);
+                                let color = if other_month { muted } else { text.alpha(0.7) };
+                                ui.column().w_fill().h(names).children(|ui| {
+                                    for label in labels {
+                                        let label: String =
+                                            label.chars().take(MAX_LABEL_CHARS).collect();
+                                        ui.row()
+                                            .w_fill()
+                                            .h(row)
+                                            .items_center()
+                                            .justify_center()
+                                            .children(|ui| {
+                                                ui.text(label)
+                                                    .font(look.font)
+                                                    .text_size(size)
+                                                    .text_color(color);
+                                            });
+                                    }
+                                });
+                            }
                         })
                         .1;
                     if response.clicked() {
