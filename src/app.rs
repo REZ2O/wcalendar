@@ -612,6 +612,21 @@ impl App for WcalApp {
 
         for command in self.shared.take_commands() {
             match command {
+                Command::PrevMonth => {
+                    let (year, month) = calendar::shift_month(self.view_year, self.view_month, -1);
+                    self.view_year = year;
+                    self.view_month = month;
+                }
+                Command::Today => {
+                    let today = Date::today();
+                    self.view_year = today.year();
+                    self.view_month = today.month();
+                }
+                Command::NextMonth => {
+                    let (year, month) = calendar::shift_month(self.view_year, self.view_month, 1);
+                    self.view_year = year;
+                    self.view_month = month;
+                }
                 Command::OpenSettings => {
                     app.open_window(settings_window(), settings_options());
                 }

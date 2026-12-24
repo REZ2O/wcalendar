@@ -1,6 +1,7 @@
 use cpui::{Color, Date, FontKind, FontWeight, Style, Ui};
 
 use crate::holiday::{Holidays, MAX_LABEL_CHARS, MAX_LABELS};
+use crate::lunar;
 
 pub struct Palette {
     pub text: Color,
@@ -71,7 +72,7 @@ pub fn min_height(size: f32) -> f32 {
         + (ROWS - 1.0) * CELL_GAP
 }
 
-fn shift_month(year: i32, month: u8, delta: i32) -> (i32, u8) {
+pub fn shift_month(year: i32, month: u8, delta: i32) -> (i32, u8) {
     let zero = year * 12 + (month as i32 - 1) + delta;
     (zero.div_euclid(12), (zero.rem_euclid(12) + 1) as u8)
 }
@@ -209,7 +210,18 @@ pub fn draw(
                         .and_then(|day| day.badge())
                         .map(|(badge, rest)| (Some(badge), rest))
                         .unwrap_or((None, false));
-                    let labels = holiday.map(|day| day.labels()).unwrap_or_default();
+                    // Festival names win; the lunar date only fills the name area on days
+                    // the holiday calendar has nothing to show.
+                    let holiday_labels = holiday.map(|day| day.labels()).unwrap_or_default();
+                    let lunar_label = if holiday_labels.is_empty() {
+                        lunar::label(date)
+                    } else {
+                        None
+                    };
+                    let labels = match &lunar_label {
+                        Some(label) => std::slice::from_ref(label),
+                        None => holiday_labels,
+                    };
                     let labels = &labels[..labels.len().min(MAX_LABELS)];
 
                     // The badge strip, the number row and the name area keep the same heights in

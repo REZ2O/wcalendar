@@ -5,12 +5,49 @@ mod app;
 mod calendar;
 mod desktop;
 mod holiday;
+mod lunar;
 mod settings;
 mod tray;
 
 use std::sync::Arc;
 
+use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_OK, MessageBoxW};
+use windows::core::w;
+
+/// Takes the per-session mutex that marks the app as running. A second launch alerts
+/// that the app is already running; `false` means this process should exit.
+fn acquire_single_instance() -> bool {
+    unsafe {
+        match CreateMutexW(None, false, w!("Local\\wcalendar.single_instance")) {
+            Ok(_handle) => {
+                // The handle stays open until the process exits, which releases the mutex.
+                if GetLastError() == ERROR_ALREADY_EXISTS {
+                    let _ = MessageBoxW(
+                        None,
+                        w!("当前程序已在运行，请勿重复打开"),
+                        w!("wcalendar"),
+                        MB_OK | MB_ICONWARNING,
+                    );
+                    false
+                } else {
+                    true
+                }
+            }
+            Err(error) => {
+                eprintln!("wcalendar: CreateMutexW failed: {error}");
+                true
+            }
+        }
+    }
+}
+
 fn main() -> Result<(), cpui::Error> {
+    if !acquire_single_instance() {
+        return Ok(());
+    }
+
     let settings_path = settings::Settings::path();
     let existed = settings_path.exists();
     let mut settings = settings::Settings::load();

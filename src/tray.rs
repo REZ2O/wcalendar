@@ -17,6 +17,9 @@ const WM_TRAY: u32 = WM_APP + 1;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Command {
+    PrevMonth,
+    Today,
+    NextMonth,
     OpenSettings,
     ShowCalendar,
     ToggleLock,
@@ -195,16 +198,20 @@ unsafe fn show_menu(hwnd: HWND) {
         return;
     };
 
-    let _ = AppendMenuW(menu, MF_STRING, 1, w!("打开设置"));
-    let _ = AppendMenuW(menu, MF_STRING, 2, w!("显示日历"));
+    let _ = AppendMenuW(menu, MF_STRING, 1, w!("上个月"));
+    let _ = AppendMenuW(menu, MF_STRING, 2, w!("今天"));
+    let _ = AppendMenuW(menu, MF_STRING, 3, w!("下个月"));
+    let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+    let _ = AppendMenuW(menu, MF_STRING, 4, w!("打开设置"));
+    let _ = AppendMenuW(menu, MF_STRING, 5, w!("显示日历"));
     let lock_label = if shared.locked.load(Ordering::SeqCst) {
         w!("解锁日历")
     } else {
         w!("锁定日历")
     };
-    let _ = AppendMenuW(menu, MF_STRING, 3, lock_label);
+    let _ = AppendMenuW(menu, MF_STRING, 6, lock_label);
     let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-    let _ = AppendMenuW(menu, MF_STRING, 4, w!("退出"));
+    let _ = AppendMenuW(menu, MF_STRING, 7, w!("退出"));
 
     let mut point = POINT::default();
     let _ = GetCursorPos(&mut point);
@@ -222,10 +229,13 @@ unsafe fn show_menu(hwnd: HWND) {
     let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
 
     match command.0 as u32 {
-        1 => shared.push(Command::OpenSettings),
-        2 => shared.push(Command::ShowCalendar),
-        3 => shared.push(Command::ToggleLock),
-        4 => shared.push(Command::Quit),
+        1 => shared.push(Command::PrevMonth),
+        2 => shared.push(Command::Today),
+        3 => shared.push(Command::NextMonth),
+        4 => shared.push(Command::OpenSettings),
+        5 => shared.push(Command::ShowCalendar),
+        6 => shared.push(Command::ToggleLock),
+        7 => shared.push(Command::Quit),
         _ => {}
     }
 }

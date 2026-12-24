@@ -258,15 +258,19 @@ impl Event {
             dates.push(start);
         }
 
-        for date in dates {
+        for (index, date) in dates.into_iter().enumerate() {
             let day = days
                 .entry((date.year(), date.month(), date.day()))
                 .or_default();
             day.rest |= rest;
             day.work |= work;
-            for label in &labels {
-                if !day.labels.contains(label) {
-                    day.labels.push(label.clone());
+            // A multi-day holiday names only its first day; the remaining days keep
+            // their badge and fall back to the lunar date.
+            if index == 0 {
+                for label in &labels {
+                    if !day.labels.contains(label) {
+                        day.labels.push(label.clone());
+                    }
                 }
             }
         }
